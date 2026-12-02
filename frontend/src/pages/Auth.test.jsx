@@ -1,7 +1,7 @@
 // Formularios de inicio de sesión y registro (issue #7): qué se envía, a dónde lleva y cómo se muestran los errores
 // (credenciales, bloqueo por demasiados intentos, correo sin verificar, servidor caído).
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const navigate = vi.fn();
@@ -148,5 +148,52 @@ describe('Auth – registro', () => {
     llenarBase();
     crearCuenta();
     expect(await screen.findByText('Error al registrarse')).toBeTruthy();
+  });
+});
+
+// Requisito del instructor: captcha en el acceso y el registro. Con la clave del sitio configurada, el formulario no
+// se envía hasta marcar la casilla y manda la constancia de Google junto con las credenciales.
+describe('Auth – captcha "No soy un robot"', () => {
+  let opcionesDelCaptcha;
+
+  beforeEach(() => {
+    navigate.mockReset();
+    auth.login.mockReset();
+    auth.usuario = null;
+    vi.stubEnv('VITE_RECAPTCHA_SITE_KEY', 'clave-del-sitio-de-prueba');
+    window.grecaptcha = {
+      ready: (cb) => cb(),
+      render: vi.fn((_contenedor, opciones) => { opcionesDelCaptcha = opciones; return 3; }),
+      reset: vi.fn(),
+    };
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete window.grecaptcha;
+  });
+
+  const llenar = () => {
+    escribir(/correo electrónico/i, 'ana@gmail.com');
+    escribir(/contraseña/i, 'secreta123');
+    fireEvent.click(botonEnviar());
+  };
+
+  it('no deja iniciar sesión sin marcar la casilla', async () => {
+    montar();
+    llenar();
+    expect(await screen.findByText(/confirma que no eres un robot/i)).toBeTruthy();
+    expect(auth.login).not.toHaveBeenCalled();
+  });
+
+  it('con la casilla marcada envía la constancia y reinicia el cuadro', async () => {
+    auth.login.mockResolvedValue({ id: 1, rol: 'cliente' });
+    montar();
+    await waitFor(() => expect(window.grecaptcha.render).toHaveBeenCalled());
+    act(() => opcionesDelCaptcha.callback('constancia-de-google'));
+    llenar();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/dashboard'));
+    expect(auth.login).toHaveBeenCalledWith('ana@gmail.com', 'secreta123', 'constancia-de-google');
+    expect(window.grecaptcha.reset).toHaveBeenCalled();
   });
 });

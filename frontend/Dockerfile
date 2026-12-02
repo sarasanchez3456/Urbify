@@ -30,6 +30,10 @@ COPY . .
 # Evita depender del mapeo de puertos del host y de CORS entre orígenes.
 ENV VITE_API_URL=/api
 
+# En Docker (desarrollo y plan B de la presentación) no se pide el captcha: no depende de internet y el backend local
+# no tiene RECAPTCHA_SECRET_KEY. Vacío anula la clave de frontend/.env.production, que es la de Vercel.
+ENV VITE_RECAPTCHA_SITE_KEY=""
+
 # Ejecutamos el build de producción → genera la carpeta /app/dist
 RUN npm run build
 

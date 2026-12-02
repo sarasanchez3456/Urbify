@@ -98,8 +98,9 @@ export function AuthProvider({ children }) {
     return normalizado;
   }, []);
 
-  const login = useCallback(async (correo, contrasena) => {
-    const res = await api.post('/auth/login', { correo, contrasena });
+  // `captcha` es la constancia de reCAPTCHA; solo se manda cuando el captcha está activo.
+  const login = useCallback(async (correo, contrasena, captcha) => {
+    const res = await api.post('/auth/login', captcha ? { correo, contrasena, captcha } : { correo, contrasena });
     return iniciarSesion(res.data.token, res.data.usuario);
   }, [iniciarSesion]);
 

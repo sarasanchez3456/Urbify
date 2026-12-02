@@ -231,6 +231,9 @@ const config = {
   // Código de inicio del servicio (issue #57): el proveedor necesita el código que le dice el cliente para pasar una
   // solicitud a `en_proceso`. Se puede apagar (false) mientras una app cliente (p. ej. la móvil) aún no lo soporte.
   codigoInicioObligatorio: booleano('CODIGO_INICIO_OBLIGATORIO', true),
+  // Captcha "No soy un robot" (Google reCAPTCHA v2) en el registro y el inicio de sesión. Es la clave
+  // SECRETA: vive solo en el servidor. Si no se define, el captcha queda desactivado (desarrollo y pruebas).
+  recaptchaSecret: (process.env.RECAPTCHA_SECRET_KEY || '').trim(),
 };
 
 if (config.forceHttps && config.trustProxy === 0) {

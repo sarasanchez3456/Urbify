@@ -343,10 +343,12 @@ Plantillas sin valores reales: [`.env.example`](.env.example) (raíz, para `dock
 | `RESEND_API_KEY` | opcional | alternativa a Gmail (con dominio propio verificado). Sin Gmail ni Resend no se envían correos (en development el código de verificación se imprime en la consola) |
 | `DB_SSL`, `DB_POOL_SIZE` | `false`, `10` | `DB_SSL=true` si la base exige TLS (TiDB, Aiven...); `DB_POOL_SIZE=3` en Vercel (un pool por instancia) |
 | `AVISOS_EN_VIVO` | `true` | se apaga solo en Vercel (la web consulta cada 30 s); `true`/`false` para forzarlo |
+| `RECAPTCHA_SECRET_KEY` | — | clave **secreta** de Google reCAPTCHA v2. Con ella, el registro y el inicio de sesión exigen la casilla «No soy un robot» (`captcha` en el cuerpo). Sin ella el captcha queda desactivado (desarrollo y pruebas). Nunca en Git |
 | `CODIGO_INICIO_OBLIGATORIO` | `true` | el proveedor necesita el código de 6 dígitos del cliente para iniciar el servicio; `false` mientras una app (p. ej. la móvil) no lo soporte |
 | `BODY_LIMIT` | `100kb` | `100kb` (tamaño máximo del JSON) |
 | `TRUST_PROXY` | `0` | nº de proxys delante de la API (Nginx del compose = `1`) |
 | `FORCE_HTTPS` | `false` | `true` redirige a HTTPS y activa HSTS (requiere `TRUST_PROXY>=1`) |
+| `VITE_RECAPTCHA_SITE_KEY` | — | clave **del sitio** (pública) de reCAPTCHA v2, solo al compilar el frontend; en `frontend/.env.production` para Vercel. En Docker va vacía: no se pide captcha |
 | `VITE_API_URL` | — | solo al compilar el frontend para Vercel: dirección de la API (en Docker no se usa: el frontend llama a `/api`) |
 
 ### Límites de peticiones (rate limiting)
@@ -437,7 +439,7 @@ Son **proyectos separados** pero **dependen entre sí**: la app móvil consume e
 
 **Al clonar en limpio** se crea una base **nueva y vacía**: el `schema.sql` solo siembra las **8 categorías**, sin usuarios ni servicios. Los datos locales viven en tu volumen `urbify_mysql_data`, nunca en el repositorio.
 
-**Compatibilidad:** los nombres de campo del JSON deben coincidir entre backend y app; usa siempre la versión más reciente de ambos repos. Mientras la app móvil no soporte el **código de inicio** del servicio, `CODIGO_INICIO_OBLIGATORIO=false` permite iniciar servicios sin él. Las rutas que usa la app están en [`docs/RUTAS_MOVIL.md`](docs/RUTAS_MOVIL.md).
+**Compatibilidad:** los nombres de campo del JSON deben coincidir entre backend y app; usa siempre la versión más reciente de ambos repos. **Captcha:** con `RECAPTCHA_SECRET_KEY` definida, `POST /auth/login` y `POST /auth/registro` exigen `captcha`; la app móvil actual no lo envía, así que no podrá iniciar sesión contra una API con el captcha activo hasta que lo incorpore. Mientras la app móvil no soporte el **código de inicio** del servicio, `CODIGO_INICIO_OBLIGATORIO=false` permite iniciar servicios sin él. Las rutas que usa la app están en [`docs/RUTAS_MOVIL.md`](docs/RUTAS_MOVIL.md).
 
 ---
 

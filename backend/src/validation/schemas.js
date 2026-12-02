@@ -17,6 +17,8 @@ const latitud = { type: ['number', 'null'], minimum: -90, maximum: 90 };
 const longitud = { type: ['number', 'null'], minimum: -180, maximum: 180 };
 const telefono = { type: ['string', 'number', 'null'] };
 const tarifa = { type: ['number', 'null'], minimum: 0, maximum: 99999999.99 };
+// Constancia del captcha (reCAPTCHA v2). Su presencia la exige el middleware captcha.js; aquí solo se limita el tamaño.
+const captcha = { type: 'string', maxLength: 4096 };
 
 module.exports = {
   registro: {
@@ -33,13 +35,14 @@ module.exports = {
       latitud,
       longitud,
       oficio: texto(100),
+      captcha,
     },
     numericos: ['latitud', 'longitud'],
   },
   login: {
     type: 'object',
     required: ['correo', 'contrasena'],
-    properties: { correo: { type: 'string', maxLength: 150 }, contrasena: { type: 'string', maxLength: 200 } },
+    properties: { correo: { type: 'string', maxLength: 150 }, contrasena: { type: 'string', maxLength: 200 }, captcha },
   },
   // El código llega en mayúsculas desde el frontend, pero el backend es quien lo normaliza (acepta minúsculas, espacios
   // y guiones); aquí solo se limita el tamaño del texto.
