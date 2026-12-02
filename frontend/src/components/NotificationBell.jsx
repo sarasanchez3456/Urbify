@@ -18,6 +18,9 @@ import {
 } from 'lucide-react';
 import { logError } from '../utils/log';
 
+// Cada cuánto se pregunta por notificaciones nuevas cuando el canal en vivo no está disponible (Vercel).
+const INTERVALO_CONSULTA_MS = 10000;
+
 function formatearTiempo(fechaStr) {
   if (!fechaStr) return '';
   const fecha = new Date(fechaStr);
@@ -67,12 +70,22 @@ export default function NotificationBell() {
   const [abierto, setAbierto] = useState(false);
   const [cargando, setCargando] = useState(false);
   const dropdownRef = useRef(null);
+  // Identificadores de la última lista recibida (null = aún no se ha cargado ninguna). Sirve para detectar las nuevas.
+  const idsConocidos = useRef(null);
 
-  const cargarNotificaciones = async () => {
+  // Con `avisarSiHayNuevas`, si llegó alguna notificación que no estaba, se emite `notificacion_nueva`: así las demás
+  // pantallas (lista de solicitudes, código de inicio, chat abierto) se refrescan solas aunque no haya canal en vivo.
+  const cargarNotificaciones = async ({ avisarSiHayNuevas = false } = {}) => {
     if (!usuario) return;
     try {
       const res = await api.get('/notificaciones');
-      setNotificaciones(Array.isArray(res.data) ? res.data : []);
+      const lista = Array.isArray(res.data) ? res.data : [];
+      const previos = idsConocidos.current;
+      idsConocidos.current = new Set(lista.map((n) => n.id));
+      setNotificaciones(lista);
+      if (avisarSiHayNuevas && previos && lista.some((n) => !previos.has(n.id))) {
+        window.dispatchEvent(new Event('notificacion_nueva'));
+      }
     } catch (err) {
       logError('Error al cargar notificaciones:', err);
     }
@@ -80,6 +93,7 @@ export default function NotificationBell() {
 
   useEffect(() => {
     if (!usuario) return undefined;
+    idsConocidos.current = null;
     cargarNotificaciones();
 
     // Avisos en vivo: el servidor manda un evento apenas se crea una notificación para este usuario. Se usa fetch con
@@ -96,6 +110,8 @@ export default function NotificationBell() {
           headers: { Authorization: `Bearer ${token}` },
           signal: controlador.signal,
         });
+        // 503: el servidor tiene los avisos en vivo apagados (Vercel). No se reintenta: basta la consulta periódica.
+        if (res.status === 503) return;
         if (!res.ok || !res.body) throw new Error(`stream ${res.status}`);
         espera = 1000;
         const lector = res.body.getReader();
@@ -122,8 +138,14 @@ export default function NotificationBell() {
     };
     conectar();
 
-    // Respaldo: si el canal en vivo no está disponible, se consulta cada 30 segundos.
-    const intervalo = setInterval(cargarNotificaciones, 30000);
+    // Respaldo: si el canal en vivo no está disponible, se consulta cada pocos segundos mientras la pestaña está a la
+    // vista, y al instante cuando la persona vuelve a ella.
+    const consultar = () => {
+      if (document.visibilityState === 'visible') cargarNotificaciones({ avisarSiHayNuevas: true });
+    };
+    const intervalo = setInterval(consultar, INTERVALO_CONSULTA_MS);
+    document.addEventListener('visibilitychange', consultar);
+    window.addEventListener('focus', consultar);
 
     // Escuchar evento personalizado emitido al crear o cambiar estado de solicitudes
     const handleActualizacion = () => cargarNotificaciones();
@@ -133,6 +155,8 @@ export default function NotificationBell() {
       cerrado = true;
       controlador?.abort();
       clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', consultar);
+      window.removeEventListener('focus', consultar);
       window.removeEventListener('notificacion_actualizada', handleActualizacion);
     };
   }, [usuario]);
