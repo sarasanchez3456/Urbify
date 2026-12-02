@@ -204,7 +204,7 @@ export function ScrollGlobe({ sections, globeConfig = defaultGlobeConfig, classN
               )} style={{ fontFamily: "'DM Serif Display', serif" }}>
                 {section.heroTitle ? (
                   <div style={{ color: "oklch(0.20 0.08 240)" }}>
-                    Tu hogar, cuidado<br />por los mejores{' '}
+                    Tu hogar, cuidado<br />por los mejores en{' '}
                     <span
                       key={section.heroWord}
                       style={{
