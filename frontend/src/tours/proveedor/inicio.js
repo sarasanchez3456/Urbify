@@ -41,7 +41,7 @@ const pasos = [
     selector: '[data-tour="proveedor-accesos"]',
     icono: Wrench,
     titulo: 'Accesos rápidos',
-    descripcion: 'Usa estos accesos para administrar Mis servicios, Mi agenda, la Billetera y Mi perfil.',
+    descripcion: 'Usa estos accesos para administrar Mis servicios, Mi agenda, las Ganancias estimadas y Mi perfil.',
     lado: 'left',
   },
 ];

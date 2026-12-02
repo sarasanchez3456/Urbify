@@ -61,7 +61,7 @@ export default function MenuAyuda({ abierto, onCerrar, usuario, rutaActual, cont
       iniciar: iniciarTourMiAgendaProveedor,
     },
     '/ingresos': {
-      titulo: 'Billetera del proveedor',
+      titulo: 'Ganancias estimadas del proveedor',
       iniciar: iniciarTourIngresosProveedor,
     },
     '/perfil': {
