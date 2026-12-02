@@ -8,6 +8,8 @@ import {
 import RecuperarContrasena from '../components/RecuperarContrasena';
 import VerificarCorreo from '../components/VerificarCorreo';
 import CampoDireccion from '../components/CampoDireccion';
+import Captcha from '../components/Captcha';
+import { captchaActivo } from '../utils/captcha';
 import './Auth.css';
 
 export default function Auth() {
@@ -36,6 +38,13 @@ export default function Auth() {
 
   const [loginCorreo, setLoginCorreo] = useState('');
   const [loginContrasena, setLoginContrasena] = useState('');
+
+  // Captcha "No soy un robot": constancia de Google de cada formulario. Cada una sirve una sola vez, así que el cuadro
+  // se reinicia tras cada envío. Sin clave del sitio configurada no se pide (captchaActivo() es false).
+  const [captchaLogin, setCaptchaLogin] = useState('');
+  const [captchaRegistro, setCaptchaRegistro] = useState('');
+  const captchaLoginRef = useRef(null);
+  const captchaRegistroRef = useRef(null);
 
   const [regForm, setRegForm] = useState({
     nombre: '',
@@ -84,9 +93,15 @@ export default function Auth() {
     e.preventDefault();
     setError('');
     setBloqueado(false);
+    if (captchaActivo() && !captchaLogin) {
+      setError('Confirma que no eres un robot marcando la casilla.');
+      return;
+    }
     setCargando(true);
     try {
-      const user = await login(loginCorreo, loginContrasena);
+      const user = captchaActivo()
+        ? await login(loginCorreo, loginContrasena, captchaLogin)
+        : await login(loginCorreo, loginContrasena);
       navigate(user.rol === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
       const data = err.response?.data;
@@ -102,6 +117,7 @@ export default function Auth() {
       }
       setError(data?.error || 'Error al iniciar sesión');
     } finally {
+      captchaLoginRef.current?.reiniciar();
       setCargando(false);
     }
   };
@@ -113,14 +129,19 @@ export default function Auth() {
       setError('Como profesional debes escribir tu dirección (calle, barrio y ciudad) y elegirla de la lista, para que los clientes cercanos te encuentren en el mapa.');
       return;
     }
+    if (captchaActivo() && !captchaRegistro) {
+      setError('Confirma que no eres un robot marcando la casilla.');
+      return;
+    }
     setCargando(true);
     try {
-      const datos = await registrar(regForm);
+      const datos = await registrar(captchaActivo() ? { ...regForm, captcha: captchaRegistro } : regForm);
       // No hay sesión todavía: se pide el código que llegó al correo.
       setVerificacion({ correo: datos.correo || regForm.correo.trim().toLowerCase(), desdeLogin: false });
     } catch (err) {
       setError(err.response?.data?.error || 'Error al registrarse');
     } finally {
+      captchaRegistroRef.current?.reiniciar();
       setCargando(false);
     }
   };
@@ -265,6 +286,8 @@ export default function Auth() {
                   </button>
                 </p>
 
+                <Captcha ref={captchaLoginRef} onChange={setCaptchaLogin} />
+
                 <button className="auth-submit" type="submit" disabled={cargando}>
                   {cargando ? 'Entrando...' : 'Iniciar Sesión'}
                   <ArrowRight size={16} />
@@ -396,6 +419,8 @@ export default function Auth() {
                     />
                   </div>
                 )}
+
+                <Captcha ref={captchaRegistroRef} onChange={setCaptchaRegistro} />
 
                 <button className="auth-submit" type="submit" disabled={cargando}>
                   {cargando ? 'Registrando...' : 'Crear Cuenta'}
