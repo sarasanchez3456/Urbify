@@ -90,7 +90,7 @@ export default function DashboardLayout({ children, titulo, subtitulo }) {
     { path: '/mis-solicitudes', label: usuario?.rol === 'proveedor' ? 'Notificaciones' : 'Mis Solicitudes', icon: ClipboardList, roles: ['cliente', 'proveedor'], tourId: 'nav-mis-solicitudes' },
     { path: '/mis-servicios', label: 'Mis Servicios', icon: Wrench, roles: ['proveedor'] },
     { path: '/mi-agenda', label: 'Mi agenda', icon: CalendarDays, roles: ['proveedor'] },
-    { path: '/ingresos', label: 'Billetera', icon: Wallet, roles: ['proveedor'] },
+    { path: '/ingresos', label: 'Ganancias estimadas', icon: Wallet, roles: ['proveedor'] },
     { path: '/buscar', label: 'Buscar Servicios', icon: Search, roles: ['cliente'], tourId: 'nav-buscar-servicios' },
   ].filter((item) => item.roles.includes(usuario?.rol));
 

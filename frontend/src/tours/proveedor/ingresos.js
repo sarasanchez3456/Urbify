@@ -5,7 +5,7 @@ const pasos = [
   {
     selector: '[data-tour="proveedor-ingresos-inicio"]',
     icono: CircleDollarSign,
-    titulo: 'Billetera',
+    titulo: 'Historial de ganancias estimadas',
     descripcion: 'Aquí consultas lo que has ganado con los servicios que ya marcaste como completados.',
     lado: 'bottom',
   },

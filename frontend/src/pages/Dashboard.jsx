@@ -247,7 +247,7 @@ export default function Dashboard() {
                 <div className="in-accesos">
                   <Link to="/mis-servicios" className="in-btn">Mis servicios</Link>
                   <Link to="/mi-agenda" className="in-btn">Mi agenda</Link>
-                  <Link to="/ingresos" className="in-btn">Billetera</Link>
+                  <Link to="/ingresos" className="in-btn">Ganancias estimadas</Link>
                   <Link to="/perfil" className="in-btn">Mi perfil</Link>
                 </div>
               </section>

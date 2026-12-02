@@ -59,7 +59,7 @@ export default function Ingresos() {
   }, [completadas]);
 
   return (
-    <DashboardLayout titulo="Billetera" subtitulo="Lo que has ganado con tus servicios">
+    <DashboardLayout titulo="Historial de ganancias estimadas" subtitulo="Lo que has ganado con tus servicios">
       <div className="ig">
         {error && <div className="ig-tarjeta ig-vacio" role="alert"><p>{error}</p><button type="button" className="ig-btn" onClick={cargar}>Reintentar</button></div>}
         {!completadas && !error && <div className="ig-tarjeta ig-vacio">Cargando...</div>}
