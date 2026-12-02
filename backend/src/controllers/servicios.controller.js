@@ -1,5 +1,6 @@
 const { query } = require('../config/db');
 const { veContactoExacto, protegerContacto, protegerLista } = require('../utils/privacidad');
+const { SQL_AUTOR_RESENA } = require('../utils/eliminarCuenta');
 
 exports.crearServicio = async (req, res, next) => {
   try {
@@ -277,8 +278,8 @@ exports.detalleServicio = async (req, res, next) => {
     let comentarios = [];
     try {
       const [result] = await query(
-        `SELECT cal.id, cal.puntuacion, cal.comentario, cal.fecha_creacion,
-         u.nombre, u.apellido, u.foto_url
+        `SELECT cal.id, cal.puntuacion, cal.fecha_creacion,
+         ${SQL_AUTOR_RESENA('u', 'cal')}
          FROM calificaciones cal
          JOIN usuarios u ON cal.cliente_id = u.id
          WHERE cal.proveedor_id = ? AND cal.oculta = 0

@@ -5,7 +5,7 @@ const { registrarAuditoria, motivoValido } = require('../utils/auditoria');
 const { enTransaccion } = require('../utils/transaccion');
 const { conReservaDeProveedor } = require('../utils/agenda');
 const { registrarHistorial } = require('../utils/historial');
-const { eliminarCuenta, SQL_SIN_ELIMINADAS } = require('../utils/eliminarCuenta');
+const { eliminarCuenta, SQL_SIN_ELIMINADAS, SUFIJO_ELIMINADA } = require('../utils/eliminarCuenta');
 
 // Cuentas que cuentan en las cifras del panel: con el correo verificado (quien se registró y no escribió su código
 // aún no es una cuenta activa) y sin las ya eliminadas (anonimizadas).
@@ -285,8 +285,10 @@ exports.cancelarSolicitud = async (req, res, next) => {
 exports.listarResenas = async (req, res, next) => {
   try {
     const [resenas] = await query(
-      `SELECT cal.id, cal.puntuacion, cal.comentario, cal.oculta, cal.fecha_creacion,
-              cli.nombre AS cliente_nombre, cli.apellido AS cliente_apellido,
+      `SELECT cal.id, cal.puntuacion, cal.oculta, cal.fecha_creacion,
+              CASE WHEN cli.correo LIKE '%${SUFIJO_ELIMINADA}' THEN NULL ELSE cal.comentario END AS comentario,
+              CASE WHEN cli.correo LIKE '%${SUFIJO_ELIMINADA}' THEN 'Cliente' ELSE cli.nombre END AS cliente_nombre,
+              CASE WHEN cli.correo LIKE '%${SUFIJO_ELIMINADA}' THEN 'anónimo' ELSE cli.apellido END AS cliente_apellido,
               prov.nombre AS proveedor_nombre, prov.apellido AS proveedor_apellido
          FROM calificaciones cal
          JOIN usuarios cli ON cli.id = cal.cliente_id

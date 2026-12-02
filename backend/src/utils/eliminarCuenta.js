@@ -12,6 +12,17 @@ const SUFIJO_ELIMINADA = '@eliminada.invalid';
 const SQL_SIN_ELIMINADAS = `correo NOT LIKE '%${SUFIJO_ELIMINADA}'`;
 const ESTADOS_ABIERTOS = ['pendiente', 'aceptada', 'en_proceso'];
 
+// Autor de una reseña, para listados públicos: si su cuenta fue eliminada se muestra "Cliente anónimo", sin foto y sin
+// el texto del comentario (las estrellas se conservan: son parte de la reputación del profesional). `u` y `cal` son los
+// alias de usuarios y calificaciones en la consulta.
+const SQL_AUTOR_RESENA = (u = 'u', cal = 'cal') => {
+  const eliminada = `${u}.correo LIKE '%${SUFIJO_ELIMINADA}'`;
+  return `CASE WHEN ${eliminada} THEN 'Cliente' ELSE ${u}.nombre END AS nombre,
+          CASE WHEN ${eliminada} THEN 'anónimo' ELSE ${u}.apellido END AS apellido,
+          CASE WHEN ${eliminada} THEN NULL ELSE ${u}.foto_url END AS foto_url,
+          CASE WHEN ${eliminada} THEN NULL ELSE ${cal}.comentario END AS comentario`;
+};
+
 async function contar(conn, sql, params) {
   const [[fila]] = await conn.execute(sql, params);
   return Number(fila.n);
@@ -45,6 +56,9 @@ async function eliminarCuenta(conn, id) {
   await conn.execute('DELETE FROM recuperaciones_contrasena WHERE usuario_id = ?', [id]);
   await conn.execute('DELETE FROM disponibilidad_proveedor WHERE proveedor_id = ?', [id]);
   await conn.execute('UPDATE servicios SET disponible = 0 WHERE proveedor_id = ?', [id]);
+  // El texto que escribió en sus reseñas se borra (puede traer datos personales); las estrellas se conservan.
+  await conn.execute('UPDATE calificaciones SET comentario = NULL WHERE cliente_id = ?', [id]);
+  await conn.execute('UPDATE calificaciones_cliente SET comentario = NULL WHERE proveedor_id = ?', [id]);
   await conn.execute(
     `UPDATE usuarios
         SET nombre = 'Cuenta', apellido = 'eliminada', correo = ?, contrasena = '!eliminada', telefono = NULL,
@@ -56,4 +70,4 @@ async function eliminarCuenta(conn, id) {
   return { resultado: 'anonimizada' };
 }
 
-module.exports = { eliminarCuenta, SQL_SIN_ELIMINADAS, SUFIJO_ELIMINADA };
+module.exports = { eliminarCuenta, SQL_SIN_ELIMINADAS, SQL_AUTOR_RESENA, SUFIJO_ELIMINADA };
