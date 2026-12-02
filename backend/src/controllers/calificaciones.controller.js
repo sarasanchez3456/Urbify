@@ -1,5 +1,6 @@
 const { query } = require('../config/db');
 const { validarMotivos, motivosAColumna, motivosDeColumna } = require('../utils/motivosCalificacion');
+const { SQL_AUTOR_RESENA } = require('../utils/eliminarCuenta');
 
 const puntuacionValida = (p) => Number.isInteger(p) && p >= 1 && p <= 5;
 
@@ -63,8 +64,8 @@ exports.calificacionesProveedor = async (req, res, next) => {
     const { proveedor_id } = req.params;
 
     const [calificaciones] = await query(
-      `SELECT cal.puntuacion, cal.comentario, cal.motivos, cal.fecha_creacion,
-       u.nombre, u.apellido, u.foto_url, s.titulo AS servicio_titulo
+      `SELECT cal.puntuacion, cal.motivos, cal.fecha_creacion,
+       ${SQL_AUTOR_RESENA('u', 'cal')}, s.titulo AS servicio_titulo
        FROM calificaciones cal
        JOIN usuarios u ON cal.cliente_id = u.id
        JOIN solicitudes sol ON cal.solicitud_id = sol.id

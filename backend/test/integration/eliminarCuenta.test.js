@@ -121,4 +121,37 @@ test('eliminar cuentas, cuentas sin verificar y modo en el panel (API real + MyS
     assert.equal(fila.es_proveedor, true);
     assert.equal(fila.modo_activo, 'cliente');
   });
+
+  await t.test('la reseña de una cuenta eliminada queda como "Cliente anónimo", con sus estrellas y sin el texto', async () => {
+    const proveedor = await registrar('proveedor');
+    const cliente = await registrar('cliente', { nombre: 'Marta', apellido: 'Secreta' });
+    const servicioId = await crearServicio(proveedor);
+    const id = await solicitudEn('completada', { cliente, proveedor, servicioId, fecha: fechaColombia(33, '10:00') });
+    const cal = await api('POST', '/calificaciones', { token: cliente.token, body: { solicitud_id: id, puntuacion: 5, comentario: 'Excelente, vivo en la calle 10 # 5-20' } });
+    assert.equal(cal.status, 201);
+
+    const antes = await api('GET', `/calificaciones/proveedor/${proveedor.id}`);
+    assert.equal(antes.body.calificaciones[0].nombre, 'Marta');
+    assert.match(antes.body.calificaciones[0].comentario, /calle 10/);
+
+    assert.equal((await eliminarMia(cliente)).status, 200);
+    const [[bd]] = await pool.execute('SELECT comentario FROM calificaciones WHERE solicitud_id = ?', [id]);
+    assert.equal(bd.comentario, null, 'el texto se borra de la base');
+
+    const despues = await api('GET', `/calificaciones/proveedor/${proveedor.id}`);
+    const r = despues.body.calificaciones[0];
+    assert.equal(`${r.nombre} ${r.apellido}`, 'Cliente anónimo');
+    assert.equal(r.comentario, null);
+    assert.equal(r.foto_url, null);
+    assert.equal(r.puntuacion, 5, 'las estrellas se conservan');
+    assert.equal(Number(despues.body.promedio), 5);
+    assert.equal(despues.body.total, 1);
+
+    const detalle = await api('GET', `/servicios/${servicioId}`);
+    assert.equal(`${detalle.body.comentarios[0].nombre} ${detalle.body.comentarios[0].apellido}`, 'Cliente anónimo');
+    const admin_ = await api('GET', '/admin/resenas', { token: admin.token });
+    const fila = admin_.body.find((x) => x.id === detalle.body.comentarios[0].id);
+    assert.equal(`${fila.cliente_nombre} ${fila.cliente_apellido}`, 'Cliente anónimo');
+    assert.equal(fila.comentario, null);
+  });
 });
